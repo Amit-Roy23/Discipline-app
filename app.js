@@ -61,7 +61,11 @@
     [28, 'Reward yourself after a hard task', '', '🎁', 'day'],
     [29, 'Stretch or meditate before bed', '', '🧘', 'evening', 'breathe'],
     [30, 'Review your progress + plan next month', '', '📈', 'evening', 'stats'],
+    [31, 'Drink 4 litres of water', '', '🚰', 'day', 'water'],
+    [32, 'Daily devotion', 'prayer, worship or spiritual reading', '🕯️', 'morning', 'timer:devotion'],
   ];
+  const WATER_GOAL = 4000; // ml
+  const fmtL = (ml) => `${+(ml / 1000).toFixed(2)} L`;
 
   const CATS = [
     { id: 'morning', label: 'Morning', icon: '☀️' },
@@ -74,11 +78,11 @@
   const MOODS = [['😫', 'Rough'], ['😕', 'Meh'], ['😐', 'Okay'], ['🙂', 'Good'], ['🤩', 'Great']];
 
   const ACCENTS = {
-    violet: ['#7c5cff', '#22d3ee'],
-    ocean: ['#3b82f6', '#06b6d4'],
-    emerald: ['#10b981', '#a3e635'],
-    sunset: ['#f97316', '#ec4899'],
-    rose: ['#e11d48', '#a855f7'],
+    violet: ['#9b8cf2', '#7cc4dc'],
+    ocean: ['#7fa6ee', '#7ccfd6'],
+    emerald: ['#7fbf9c', '#c2d38c'],
+    sunset: ['#eea47c', '#e590ab'],
+    rose: ['#d991ae', '#a996dc'],
   };
 
   const TITLES = ['Beginner', 'Apprentice', 'Committed', 'Consistent', 'Disciplined', 'Relentless', 'Unstoppable', 'Master', 'Legend'];
@@ -137,6 +141,7 @@
   const MODES = {
     focus: { label: 'Focus', icon: '🎯', min: 25, req: 15, habit: 'h9', note: 'A session of 15 min or more checks off #9 Avoid multitasking.' },
     workout: { label: 'Workout', icon: '💪', min: 10, req: 10, habit: 'h5', note: 'Finishing 10 min or more checks off #5 Do one small workout.' },
+    devotion: { label: 'Devotion', icon: '🕯️', min: 10, req: 5, habit: 'h32', note: 'Finishing 5 min or more checks off #32 Daily devotion.' },
     silence: { label: 'Silence', icon: '🤫', min: 10, req: 10, habit: 'h25', note: 'Finishing 10 min or more checks off #25 Spend 10 minutes in silence.' },
     walk: { label: 'Walk', icon: '🚶', min: 15, req: 10, habit: 'h21', note: 'Finishing 10 min or more checks off #21 Go on a short walk.' },
     custom: { label: 'Custom', icon: '⏱️', min: 5, req: Infinity, habit: null, note: 'A free timer for anything: reading, cleaning, deep work.' },
@@ -152,7 +157,7 @@
   function defaultState() {
     const t = ymd(new Date());
     return {
-      v: 1, start: t, firstDay: t, round: 1, nextNum: 31,
+      v: 2, start: t, firstDay: t, round: 1, nextNum: DEFAULT_HABITS.length + 1,
       habits: DEFAULT_HABITS.map(([n, text, sub, emoji, cat, tool]) => ({ id: 'h' + n, n, text, sub, emoji, cat, tool: tool || null, hidden: false, custom: false })),
       days: {}, ach: {},
       stats: { focusSessions: 0, timerMin: 0, breathSessions: 0, noTotal: 0, early: false },
@@ -172,7 +177,7 @@
   function normalize(d) {
     const def = defaultState();
     if (!d || typeof d !== 'object') return def;
-    return {
+    const out = {
       ...def, ...d,
       settings: { ...def.settings, ...(d.settings || {}) },
       stats: { ...def.stats, ...(d.stats || {}) },
@@ -181,6 +186,21 @@
       dismissed: d.dismissed || {},
       habits: Array.isArray(d.habits) && d.habits.length ? d.habits : def.habits,
     };
+    migrateHabits(out, def);
+    return out;
+  }
+
+  // Adds any built-in habit missing from saved data (e.g. #31 water, #32 devotion added in v2).
+  // A custom habit already using that number is moved to a free number. History is untouched.
+  function migrateHabits(st, def) {
+    for (const dh of def.habits) {
+      if (st.habits.some((h) => h.id === dh.id)) continue;
+      const clash = st.habits.find((h) => h.n === dh.n);
+      if (clash) clash.n = Math.max(...st.habits.map((h) => h.n), ...def.habits.map((h) => h.n)) + 1;
+      st.habits.push({ ...dh });
+    }
+    st.nextNum = Math.max(st.nextNum || 0, ...st.habits.map((h) => h.n + 1));
+    st.v = 2;
   }
 
   const fresh = !localStorage.getItem(KEY);
@@ -276,6 +296,7 @@
     { id: 'focus5', icon: '🎯', name: 'Deep Worker', desc: 'Finish 5 focus sessions', test: () => S.stats.focusSessions >= 5 },
     { id: 'zen10', icon: '🌬️', name: 'Zen Mind', desc: 'Finish 10 breathing sessions', test: () => S.stats.breathSessions >= 10 },
     { id: 'j7', icon: '📔', name: 'Storyteller', desc: 'Journal on 7 different days', test: () => journalDays() >= 7 },
+    { id: 'water7', icon: '💧', name: 'Hydration Hero', desc: 'Drink 4 L of water on 7 days', test: () => Object.values(S.days).filter((r) => (r.water || 0) >= WATER_GOAL).length >= 7 },
     { id: 'no10', icon: '🚫', name: 'Gatekeeper', desc: 'Say NO to 10 distractions', test: () => S.stats.noTotal >= 10 },
     { id: 'day30', icon: '🏆', name: '30-Day Finisher', desc: 'Reach day 30 of the challenge', test: () => challengeDay() >= 30 && totalChecks() > 0 },
   ];
@@ -349,7 +370,7 @@
     c.width = innerWidth * dpr; c.height = innerHeight * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const css = getComputedStyle(document.documentElement);
-    const colors = [css.getPropertyValue('--accent').trim(), css.getPropertyValue('--accent2').trim(), '#fbbf24', '#f472b6', '#34d399', '#ffffff'];
+    const colors = [css.getPropertyValue('--accent').trim(), css.getPropertyValue('--accent2').trim(), '#f1c884', '#e8a7c2', '#8fd3b0', '#ffffff'];
     const parts = Array.from({ length: count }, (_, i) => {
       const fromLeft = i % 2 === 0;
       return {
@@ -378,13 +399,14 @@
 
   function animateNumber(el, to, ms = 700) {
     if (!el) return;
-    const from = Number(el.dataset.v ?? el.textContent) || 0;
+    const from = Number(el.dataset.v ?? 0) || 0;
     el.dataset.v = to;
-    if (reduceMotion || from === to) { el.textContent = to; return; }
+    const show = (v) => { el.textContent = el.id === 'wAmt' ? +(v / 100).toFixed(2) : Math.round(v); };
+    if (reduceMotion || from === to) { show(to); return; }
     const t0 = performance.now();
     (function f(now) {
       const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3);
-      el.textContent = Math.round(from + (to - from) * e);
+      show(from + (to - from) * e);
       if (k < 1) requestAnimationFrame(f);
     })(t0);
   }
@@ -412,7 +434,7 @@
     document.documentElement.style.setProperty('--accent', a1);
     document.documentElement.style.setProperty('--accent2', a2);
     document.documentElement.style.setProperty('--hold', '550ms');
-    $('meta[name="theme-color"]').setAttribute('content', dark ? '#08080f' : '#f4f4fa');
+    $('meta[name="theme-color"]').setAttribute('content', dark ? '#0d0d12' : '#f6f3ee');
   }
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => S.settings.theme === 'auto' && applyTheme());
 
@@ -542,11 +564,12 @@
     const done = !!r.done[h.id];
     const [tool] = (h.tool || '').split(':');
     const showTool = tool && !done && TOOL_ICONS[tool];
+    const sub = tool === 'water' ? waterSub(r) : h.sub;
     return `<li class="habit${done ? ' done' : ''}${h.id === spotId ? ' spot' : ''}" data-id="${h.id}">
       <span class="check">${checkSvg}</span>
       <div class="h-body">
         <div class="h-line"><span class="h-num">${h.n}</span><span class="h-text">${esc(h.text)}</span></div>
-        ${h.sub ? `<div class="h-sub">${esc(h.sub)}</div>` : ''}
+        ${sub ? `<div class="h-sub">${tool === 'water' ? sub : esc(sub)}</div>` : ''}
         ${done ? `<div class="h-time">${lockSvg} Done at ${fmtTime(r.done[h.id])}</div>` : ''}
       </div>
       ${showTool ? `<button class="tool-chip" data-tool="${esc(h.tool)}" aria-label="Open tool">${TOOL_ICONS[tool]}</button>` : `<span class="h-emoji">${esc(h.emoji || '')}</span>`}
@@ -598,7 +621,7 @@
   }
 
   function renderToday() {
-    renderHeader(); updateHero(); renderBanner(); renderMoods(); renderSpotlight(); renderPriorities(); renderHabits(); renderQuote();
+    renderHeader(); updateHero(); renderBanner(); renderMoods(); renderSpotlight(); renderPriorities(); renderWater(); renderHabits(); renderQuote();
   }
 
   /* ---------------- checking habits (the core rule) ---------------- */
@@ -606,6 +629,7 @@
   function doCheck(id, { source = 'tap' } = {}) {
     const h = habitById(id);
     if (!h || h.hidden) return false;
+    if (h.tool === 'water' && source === 'tap') return false; // water completes only by logging 4 L
     const k = todayKey();
     const r = rec(k, true);
     if (r.done[id]) return false;
@@ -680,7 +704,7 @@
     list.addEventListener('pointerdown', (e) => {
       if (!S.settings.hold) return;
       const li = e.target.closest('.habit');
-      if (!li || e.target.closest('.tool-chip') || li.classList.contains('done')) return;
+      if (!li || e.target.closest('.tool-chip') || li.classList.contains('done') || isAuto(li.dataset.id)) return;
       holdLi = li;
       li.classList.add('holding');
       holdTimer = setTimeout(() => { suppressClick = true; const id = li.dataset.id; cancelHold(); doCheck(id); }, 550);
@@ -695,6 +719,7 @@
       if (!li) return;
       if (suppressClick) { suppressClick = false; return; }
       if (li.classList.contains('done')) { lockedFeedback(li); return; }
+      if (isAuto(li.dataset.id)) { openTool('water'); return; }
       if (S.settings.hold) {
         if (Date.now() - UI.lastLockToast > 2500) { UI.lastLockToast = Date.now(); toast('👆 <span>Press and hold to check</span>'); }
         return;
@@ -703,9 +728,21 @@
     });
   }
 
+  const isAuto = (id) => { const h = habitById(id); return !!(h && h.tool === 'water'); };
+
   function openTool(spec) {
     const [tool, arg] = (spec || '').split(':');
     sfx.tap();
+    if (tool === 'water') {
+      if (UI.view !== 'today') goView('today');
+      const c = $('#waterCard');
+      setTimeout(() => {
+        c.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        c.classList.remove('pulse'); void c.offsetWidth; c.classList.add('pulse');
+      }, 60);
+      if (Date.now() - UI.lastLockToast > 2500) { UI.lastLockToast = Date.now(); toast(`💧 <span>Log your water here. It checks off at ${fmtL(WATER_GOAL)}.</span>`); }
+      return;
+    }
     if (tool === 'timer') { selectMode(arg); goView('tools', '#timerCard'); }
     else if (tool === 'breathe') { goView('tools'); setTimeout(startBreath, 250); }
     else if (tool === 'shield') goView('tools', '#noCard');
@@ -716,6 +753,79 @@
       $('#prCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
       setTimeout(() => inp && inp.focus(), 350);
     }
+  }
+
+  /* ---------------- water tracker (#31) ---------------- */
+  function waterSub(r) {
+    const ml = (r && r.water) || 0;
+    return `${fmtL(Math.min(ml, 99999))} of ${fmtL(WATER_GOAL)}<span class="h-wbar"><i style="width:${Math.min(100, (ml / WATER_GOAL) * 100)}%"></i></span>`;
+  }
+
+  // Expected intake by now, spread evenly from 7 AM to 9 PM.
+  function waterPace(ml) {
+    if (ml >= WATER_GOAL) return { txt: 'Goal reached. Beautifully hydrated.', cls: 'ok' };
+    const now = new Date();
+    const h = now.getHours() + now.getMinutes() / 60;
+    const left = WATER_GOAL - ml;
+    const glasses = Math.ceil(left / 250);
+    if (h < 7) return { txt: `Start your morning with a glass · ${glasses} glasses to go`, cls: '' };
+    const expected = clamp((h - 7) / 14, 0, 1) * WATER_GOAL;
+    const behind = Math.round((expected - ml) / 50) * 50;
+    if (behind <= 125) return { txt: `On pace · ${glasses} glass${glasses === 1 ? '' : 'es'} to go`, cls: 'ok' };
+    return { txt: `${fmtL(behind)} behind pace · have a glass now`, cls: 'warn' };
+  }
+
+  function renderWater() {
+    const card = $('#waterCard');
+    const h = habitById('h31');
+    card.hidden = !h || h.hidden;
+    if (card.hidden) return;
+    const r = S.days[todayKey()] || {};
+    const ml = r.water || 0;
+    animateNumber($('#wAmt'), Math.round(ml / 10), 500);
+    $('#wTag').textContent = `#${h.n}${r.done && r.done.h31 ? ' · done' : ''}`;
+    card.classList.toggle('full', ml >= WATER_GOAL);
+    const cells = WATER_GOAL / 250;
+    $('#wGlasses').innerHTML = Array.from({ length: cells }, (_, i) => {
+      const fill = clamp((ml - i * 250) / 250, 0, 1);
+      return `<span class="wg"><i style="height:${fill * 100}%"></i></span>`;
+    }).join('');
+    const pace = waterPace(ml);
+    const pe = $('#wPace');
+    pe.textContent = pace.txt; pe.className = 'w-pace ' + pace.cls;
+    $('#wUndo').disabled = !(r.wlog && r.wlog.length);
+    const sub = $('.habit[data-id="h31"] .h-sub');
+    if (sub) sub.innerHTML = waterSub(r);
+  }
+
+  function addWater(ml) {
+    const r = rec(todayKey(), true);
+    r.water = clamp((r.water || 0) + ml, 0, 20000);
+    r.wlog = (r.wlog || []).concat(ml).slice(-60);
+    save();
+    haptic(12);
+    if (S.settings.sound) { tone(880, .08, 'sine', .05); tone(1320, .12, 'sine', .04, .06); }
+    renderWater();
+    if (r.water >= WATER_GOAL && !r.done.h31) doCheck('h31', { source: 'tool' });
+    checkAchievements();
+  }
+
+  function undoWater() {
+    const r = S.days[todayKey()];
+    if (!r || !r.wlog || !r.wlog.length) return;
+    const last = r.wlog.pop();
+    r.water = Math.max(0, (r.water || 0) - last);
+    save(); sfx.tap(); renderWater();
+    // The habit itself stays locked if it was already checked: checks are permanent for the day.
+    toast(`↺ <span>Removed ${last >= 1000 ? fmtL(last) : last + ' ml'}</span>`);
+  }
+
+  function bindWater() {
+    $('#waterCard').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-water]');
+      if (b) { addWater(+b.dataset.water); b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); return; }
+      if (e.target.closest('#wUndo')) undoWater();
+    });
   }
 
   /* ---------------- priorities ---------------- */
@@ -1135,7 +1245,7 @@
     const pr = (r.pr || []).filter((x) => (x || '').trim());
     openSheet(`
       <h3>${esc(fmtDate(k))}</h3>
-      <p class="s-sub">${s.done} of ${s.total || activeHabits().length} habits · ${Math.round(s.p * 100)}%${typeof r.mood === 'number' ? ` · ${MOODS[r.mood][0]} ${MOODS[r.mood][1]}` : ''}${r.focus ? ` · ⏱️ ${r.focus} min` : ''}${r.no ? ` · 🛡️ ${r.no}` : ''}</p>
+      <p class="s-sub">${s.done} of ${s.total || activeHabits().length} habits · ${Math.round(s.p * 100)}%${typeof r.mood === 'number' ? ` · ${MOODS[r.mood][0]} ${MOODS[r.mood][1]}` : ''}${r.water ? ` · 💧 ${fmtL(r.water)}` : ''}${r.focus ? ` · ⏱️ ${r.focus} min` : ''}${r.no ? ` · 🛡️ ${r.no}` : ''}</p>
       ${pr.length ? `<label>Priorities</label><ul class="dd-list">${(r.pr || []).map((x, i) => (x || '').trim() ? `<li class="${r.prd && r.prd[i] ? '' : 'no'}">${r.prd && r.prd[i] ? '✅' : '⬜'} ${esc(x)}</li>` : '').join('')}</ul>` : ''}
       <label>Completed</label>
       <ul class="dd-list">${done.length ? done.map((h) => `<li>${esc(h.emoji || '✓')} ${esc(h.text)}<span class="dd-t">${fmtTime(r.done[h.id])}</span></li>`).join('') : '<li class="no">Nothing checked this day</li>'}</ul>
@@ -1439,10 +1549,11 @@
     if (fresh) { S.start = S.firstDay = todayKey(); save(); }
     applyTheme();
     UI.curKey = todayKey();
+    syncTodayTotal(); save();
     checkAchievements(true);
     UI.lastLevel = levelInfo().L;
     restoreTimer();
-    bindGlobal(); bindHabitList(); bindPriorities(); bindTimer(); bindBreath(); bindShield(); bindJournal(); bindStats(); bindSettings();
+    bindGlobal(); bindHabitList(); bindPriorities(); bindWater(); bindTimer(); bindBreath(); bindShield(); bindJournal(); bindStats(); bindSettings();
     history.replaceState({ view: 'today' }, '');
     renderToday();
     renderBreathOptions();

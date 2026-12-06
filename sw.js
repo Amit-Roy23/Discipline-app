@@ -1,5 +1,5 @@
 /* Discipline · 30 Days: service worker (offline support) */
-const CACHE = 'discipline30-v1';
+const CACHE = 'discipline30-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -12,6 +12,9 @@ const ASSETS = [
   './icons/maskable-192.png',
   './icons/maskable-512.png',
   './icons/apple-touch-icon.png',
+  './fonts/dm-sans.woff2',
+  './fonts/instrument-serif.woff2',
+  './fonts/instrument-serif-italic.woff2',
 ];
 
 self.addEventListener('install', (e) => {

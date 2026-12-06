@@ -1,0 +1,31 @@
+{
+  "id": "./",
+  "name": "Discipline · 30 Days",
+  "short_name": "Discipline",
+  "description": "Build discipline in 30 days. A daily habit checklist that locks once checked and resets every day, plus focus timers, breathing, journal, streaks and stats.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#08080f",
+  "theme_color": "#08080f",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["productivity", "lifestyle", "health"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "screenshots/today.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Daily checklist" },
+    { "src": "screenshots/tools.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Focus timer and tools" },
+    { "src": "screenshots/stats.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Progress and streaks" }
+  ],
+  "shortcuts": [
+    { "name": "Focus timer", "short_name": "Focus", "url": "./?go=tools", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Journal", "short_name": "Journal", "url": "./?go=journal", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

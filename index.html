@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d0d12">
+  <meta name="description" content="Build discipline in 30 days — a daily checklist that locks once checked and resets every morning.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Discipline">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <title>Discipline · 30 Days</title>
+  <link rel="preload" href="fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/instrument-serif.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="bg-blobs" aria-hidden="true"><i></i><i></i><i></i></div>
+
+  <div id="app">
+    <!-- ============ TOP BAR ============ -->
+    <header class="topbar">
+      <div>
+        <p class="tb-date" id="tbDate"></p>
+        <h1 class="tb-hello" id="tbHello">Let's build discipline</h1>
+      </div>
+      <button class="lvl-chip" id="lvlChip" aria-label="Level">
+        <span class="lvl-badge" id="lvlNum">1</span>
+        <span class="lvl-title" id="lvlTitle">Beginner</span>
+      </button>
+    </header>
+
+    <main>
+      <!-- ============ TODAY ============ -->
+      <section class="view active" id="view-today" data-view="today">
+        <div class="card hero" id="hero">
+          <div class="hero-top">
+            <div class="ring-wrap">
+              <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+                <defs>
+                  <linearGradient id="gradRing" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" style="stop-color:var(--accent)"/>
+                    <stop offset="1" style="stop-color:var(--accent2)"/>
+                  </linearGradient>
+                </defs>
+                <circle class="ring-bg" cx="60" cy="60" r="52"/>
+                <circle class="ring-fg" id="ringFg" cx="60" cy="60" r="52" stroke="url(#gradRing)"/>
+              </svg>
+              <div class="ring-center">
+                <div class="ring-pct"><span id="ringPct">0</span><small>%</small></div>
+                <div class="ring-sub" id="ringSub">0 / 30</div>
+              </div>
+            </div>
+            <div class="hero-stats">
+              <div class="streak-pill" id="streakPill">
+                <span class="flame">🔥</span>
+                <div><b id="streakNum">0</b><span>day streak</span></div>
+              </div>
+              <div class="mini">
+                <div class="mini-row"><span>Challenge</span><b id="chalTxt">Day 1 / 30</b></div>
+                <div class="bar"><i id="chalBar"></i></div>
+              </div>
+              <div class="mini">
+                <div class="mini-row"><span>Level <b id="xpLvl">1</b></span><b id="xpTxt">0 / 100 XP</b></div>
+                <div class="bar xp"><i id="xpBar"></i></div>
+              </div>
+            </div>
+          </div>
+          <p class="hero-msg" id="heroMsg"></p>
+        </div>
+
+        <div id="banner"></div>
+
+        <div class="card mood-card">
+          <div class="card-head"><h3>How do you feel today?</h3></div>
+          <div class="mood-row" data-mood-row></div>
+        </div>
+
+        <div class="card spotlight" id="spotlight"></div>
+
+        <div class="card" id="prCard">
+          <div class="card-head">
+            <h3>📝 Top 3 priorities</h3>
+            <span class="card-tag" id="prTag">0/3</span>
+          </div>
+          <div id="prList"></div>
+        </div>
+
+        <div class="card water-card" id="waterCard">
+          <div class="card-head">
+            <h3>💧 Water</h3>
+            <span class="card-tag" id="wTag">#31</span>
+          </div>
+          <div class="w-top">
+            <div class="w-amt"><span id="wAmt">0</span><small>/ 4 L</small></div>
+            <p class="w-pace" id="wPace"></p>
+          </div>
+          <div class="w-glasses" id="wGlasses" aria-hidden="true"></div>
+          <div class="w-actions">
+            <button class="w-btn" data-water="250">+250 ml<small>glass</small></button>
+            <button class="w-btn" data-water="500">+500 ml<small>bottle</small></button>
+            <button class="w-btn" data-water="1000">+1 L<small>large</small></button>
+            <button class="w-undo" id="wUndo" aria-label="Undo last">↺</button>
+          </div>
+        </div>
+
+        <div class="list-head">
+          <h2>Daily checklist</h2>
+          <span class="lock-note">🔒 locks until tomorrow</span>
+        </div>
+        <div class="chips" id="filterChips" role="tablist"></div>
+        <ul class="habit-list" id="habitList"></ul>
+
+        <div class="card quote" id="quote"></div>
+      </section>
+
+      <!-- ============ TOOLS ============ -->
+      <section class="view" id="view-tools" data-view="tools">
+        <h2 class="view-title">Tools</h2>
+        <p class="view-sub">Timers and exercises that check off your habits for you.</p>
+
+        <div class="card timer-card" id="timerCard">
+          <div class="chips small" id="modeChips"></div>
+          <div class="timer-ring">
+            <svg viewBox="0 0 200 200" aria-hidden="true">
+              <defs>
+                <linearGradient id="gradTimer" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" style="stop-color:var(--accent)"/>
+                  <stop offset="1" style="stop-color:var(--accent2)"/>
+                </linearGradient>
+              </defs>
+              <circle class="tr-bg" cx="100" cy="100" r="88"/>
+              <circle class="tr-fg" id="trFg" cx="100" cy="100" r="88" stroke="url(#gradTimer)"/>
+            </svg>
+            <div class="timer-center">
+              <div class="timer-time" id="tTime">25:00</div>
+              <div class="timer-label" id="tLabel">Focus</div>
+            </div>
+          </div>
+          <div class="timer-adjust">
+            <button class="round-btn" id="tMinus" aria-label="Less time">−</button>
+            <span id="tMin">25 min</span>
+            <button class="round-btn" id="tPlus" aria-label="More time">+</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn ghost" id="tReset">Reset</button>
+            <button class="btn primary" id="tStart">Start</button>
+          </div>
+          <p class="hint" id="tHint"></p>
+        </div>
+
+        <div class="card breathe-card">
+          <div class="card-head">
+            <h3>🌬️ Breathing</h3>
+            <span class="card-tag">#18 · #29</span>
+          </div>
+          <div class="breathe-preview"><div class="mini-orb"></div></div>
+          <p class="label">Pattern</p>
+          <div class="chips small" id="bPattern"></div>
+          <p class="label">Length</p>
+          <div class="chips small" id="bLen"></div>
+          <button class="btn primary wide" id="bStart">Start breathing</button>
+          <p class="hint">A session of 1 minute or more checks off #18. Breathing after 8 PM also checks off #29.</p>
+        </div>
+
+        <div class="card no-card" id="noCard">
+          <div class="card-head">
+            <h3>🛡️ Distraction shield</h3>
+            <span class="card-tag">#14</span>
+          </div>
+          <p class="muted">Each time you resist a distraction (scrolling, junk food, a pointless tab), tap the shield.</p>
+          <button class="shield-btn" id="noBtn">
+            <span class="shield-num" id="noNum">0</span>
+            <span class="shield-lbl">times I said <b>NO</b> today</span>
+          </button>
+          <p class="hint" id="noTotal"></p>
+        </div>
+      </section>
+
+      <!-- ============ JOURNAL ============ -->
+      <section class="view" id="view-journal" data-view="journal">
+        <h2 class="view-title">Journal</h2>
+        <p class="view-sub" id="jDate"></p>
+
+        <div class="card">
+          <div class="card-head"><h3>Mood</h3></div>
+          <div class="mood-row" data-mood-row></div>
+        </div>
+
+        <div class="card" id="jGrat">
+          <div class="card-head"><h3>🙏 3 things I'm grateful for</h3><span class="card-tag">#15</span></div>
+          <input class="field j-g" data-i="0" maxlength="140" placeholder="1. Something small…">
+          <input class="field j-g" data-i="1" maxlength="140" placeholder="2. Someone who helped…">
+          <input class="field j-g" data-i="2" maxlength="140" placeholder="3. A moment I enjoyed…">
+        </div>
+
+        <div class="card" id="jLearn">
+          <div class="card-head"><h3>💡 What did I learn today?</h3><span class="card-tag">#26</span></div>
+          <textarea class="field" id="jLearnTxt" rows="3" maxlength="600" placeholder="One lesson, insight or mistake I won't repeat…"></textarea>
+        </div>
+
+        <div class="card" id="jText">
+          <div class="card-head"><h3>✍️ 5-minute journal</h3><span class="card-tag">#17</span></div>
+          <p class="prompt" id="jPrompt"></p>
+          <textarea class="field" id="jTextTxt" rows="6" maxlength="5000" placeholder="Write freely…"></textarea>
+          <div class="word-count"><span id="jWords">0</span> / 25 words</div>
+        </div>
+
+        <div class="card" id="jPlan">
+          <div class="card-head"><h3>🗓️ Plan tomorrow: top 3</h3><span class="card-tag">#16</span></div>
+          <input class="field j-p" data-i="0" maxlength="80" placeholder="Tomorrow's most important task">
+          <input class="field j-p" data-i="1" maxlength="80" placeholder="Second priority">
+          <input class="field j-p" data-i="2" maxlength="80" placeholder="Third priority">
+          <p class="hint">These show up as tomorrow's Top 3 priorities.</p>
+        </div>
+
+        <div class="list-head"><h2>Past entries</h2></div>
+        <div id="pastEntries"></div>
+      </section>
+
+      <!-- ============ STATS ============ -->
+      <section class="view" id="view-stats" data-view="stats">
+        <h2 class="view-title">Progress</h2>
+        <p class="view-sub">Small steps, done daily, create big changes.</p>
+        <div class="tiles" id="tiles"></div>
+
+        <div class="card">
+          <div class="card-head"><h3>30-day challenge</h3><span class="card-tag" id="chalRound">Round 1</span></div>
+          <div class="chal-grid" id="chalGrid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>Last 7 days</h3></div>
+          <div class="week-bars" id="weekBars"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>Consistency map</h3><span class="card-tag">18 weeks</span></div>
+          <div class="heatmap" id="heatmap"></div>
+          <div class="heat-legend"><span>Less</span><i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><span>More</span></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>Habit strength</h3><span class="card-tag">last 30 days</span></div>
+          <div id="strength"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>Achievements</h3><span class="card-tag" id="achCount">0/0</span></div>
+          <div class="ach-grid" id="achGrid"></div>
+        </div>
+      </section>
+
+      <!-- ============ SETTINGS ============ -->
+      <section class="view" id="view-settings" data-view="settings">
+        <h2 class="view-title">Settings</h2>
+        <p class="view-sub">Make it yours.</p>
+        <div id="settingsBody"></div>
+      </section>
+    </main>
+
+    <!-- ============ TAB BAR ============ -->
+    <nav class="tabbar" id="tabbar">
+      <span class="tab-indicator" id="tabInd"></span>
+      <button class="tab active" data-go="today" aria-label="Today">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16.5 9"/></svg>
+        <span>Today</span>
+      </button>
+      <button class="tab" data-go="tools" aria-label="Tools">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/></svg>
+        <span>Tools</span>
+      </button>
+      <button class="tab" data-go="journal" aria-label="Journal">
+        <svg viewBox="0 0 24 24"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5v-15z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19M9 7.5h6M9 11h4"/></svg>
+        <span>Journal</span>
+      </button>
+      <button class="tab" data-go="stats" aria-label="Progress">
+        <svg viewBox="0 0 24 24"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg>
+        <span>Progress</span>
+      </button>
+      <button class="tab" data-go="settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+        <span>Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ============ BOTTOM SHEET ============ -->
+  <div class="sheet-backdrop" id="sheet" aria-hidden="true">
+    <div class="sheet" role="dialog" aria-modal="true">
+      <div class="sheet-handle"></div>
+      <div id="sheetBody"></div>
+    </div>
+  </div>
+
+  <!-- ============ BREATHING OVERLAY ============ -->
+  <div class="breath-overlay" id="breath" aria-hidden="true">
+    <button class="breath-close" id="bClose" aria-label="Stop">✕</button>
+    <div class="breath-stage">
+      <div class="breath-halo"></div>
+      <div class="breath-orb" id="bOrb"></div>
+    </div>
+    <div class="breath-phase" id="bPhase">Get ready</div>
+    <div class="breath-count" id="bCount">3</div>
+    <div class="breath-meta" id="bMeta"></div>
+    <div class="breath-bar"><i id="bBar"></i></div>
+  </div>
+
+  <div id="toasts" aria-live="polite"></div>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <script src="app.js"></script>
+</body>
+</html>
